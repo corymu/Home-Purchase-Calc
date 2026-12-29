@@ -57,6 +57,7 @@ input[type=number]::-webkit-inner-spin-button{opacity:.3}
 input[type=range]{width:100%;accent-color:var(--c);margin:0}
 .k{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
 .v{font:500 1.15rem var(--mono);font-variant-numeric:tabular-nums}
+.ends{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:1px solid var(--c);background:color-mix(in srgb,var(--c) 10%,transparent);border-radius:8px;padding:10px}
 .price{font:600 2rem var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
 .sub{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .bar{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--raise)}
@@ -218,6 +219,7 @@ const DEFAULTS = {
   rbRent: '1900', rbRentGrowth: '3', rbRentersIns: '15', rbInfl: '3',
   rbInvest: true, rbReturn: '7', rbYears: 10,
   dpGoal: '', dpRowId: null,
+  payMin: '', payMax: '',
   rbChoice: 'custom', rbDownMode: '', rbDown: '', rbRate: '', rbTerm: '', rbPay: '', rbPayIncl: false, rbTax: '', rbIns: '', rbHoa: '',
 };
 const KEY = 'home-budget-bands-v1';
@@ -303,7 +305,7 @@ function GoalCard({ budgets, params, goalParams, monthly, goalLabel, nowLabel })
     })));
 }
 
-function Card({ band, pct, onPct, budget, params, dp }) {
+function Card({ band, pct, onPct, budget, params, ends }) {
   const price = budget > 0 ? maxPrice(budget, params) : 0;
   const pay = payment(price, params);
   return h('section', { className: 'card', style: { '--c': band.color } },
@@ -319,7 +321,23 @@ function Card({ band, pct, onPct, budget, params, dp }) {
             h('div', { className: 'sub' }, price ? `${$(pay.down)} down · ${$(pay.loan)} loan` : 'Budget doesn’t cover home insurance and HOA')),
           h('div', { className: 'bar adv', 'aria-hidden': true }, PARTS.map(([k, , c]) => h('i', { key: k, style: { width: (pay.total ? pay[k] / pay.total * 100 : 0) + '%', background: c } }))),
           h('div', { className: 'parts adv' }, PARTS.map(([k, t, c]) =>
-            h('div', { key: k }, h('span', null, h('i', { style: { background: c } }), t), h('span', null, pay[k] ? $(pay[k]) : '—'))))));
+            h('div', { key: k }, h('span', null, h('i', { style: { background: c } }), t), h('span', null, pay[k] ? $(pay[k]) : '—'))))),
+    h('div', { className: 'ends', style: { '--c': band.color } }, [band.min, band.max].map((v, i) =>
+      h('div', { key: v }, h('div', { className: 'k' }, `${i ? 'High' : 'Low'} · ${v}%`), h('div', { className: 'v' }, ends[i] > 0 ? $(ends[i]) + ' /mo' : '—')))));
+}
+
+// Payment range in, home price range out. One box filled = a single price.
+function RangeCard({ min, max, params }) {
+  const pays = [min, max].filter(v => v > 0).sort((a, b) => a - b);
+  if (!pays.length) return h('section', { className: 'card' }, h('div', { className: 'sub' }, 'Know what you want to pay each month? Enter it under “Your payment range” to see the home price.'));
+  const prices = pays.map(v => maxPrice(v, params));
+  const span = list => [...new Set(list)].join(' – ');
+  return h('section', { className: 'card' }, h('div', null,
+    h('div', { className: 'k' }, `Paying ${span(pays.map($))} a month buys a home of`),
+    h('div', { className: 'price' }, span(prices.map($))),
+    h('div', { className: 'sub' }, prices[prices.length - 1]
+      ? `${span(prices.map(v => $(payment(v, params).down)))} down. Includes property tax, home insurance, HOA and mortgage insurance.`
+      : 'That payment doesn’t cover home insurance and HOA.')));
 }
 
 // ---- monthly split (pure) ----
@@ -652,6 +670,11 @@ function App() {
       h(Seg, { label: 'View', value: s.tab, onChange: set('tab'), options: [['home', 'Home price'], ['split', 'Monthly split'], ['rentbuy', 'Rent vs buy']] })),
     s.tab === 'split' ? h(Split, { s, setS, netM }) : s.tab === 'rentbuy' ? h(RentBuy, { s, setS, params, simple, bandPrices: BANDS.map(b => { const bud = baseM * s.bands[b.key] / 100 - debts; return bud > 0 ? maxPrice(bud, params) : 0; }) }) : h('div', { className: 'layout' },
       h('div', { className: 'rail' },
+        h(Group, { title: 'Your payment range' },
+          h('div', { className: 'row' },
+            h(Num, { id: 'payMin', label: 'From', hint: 'per month', value: s.payMin, onChange: set('payMin'), pre: '$', placeholder: '1800' }),
+            h(Num, { id: 'payMax', label: 'To', hint: 'per month', value: s.payMax, onChange: set('payMax'), pre: '$', placeholder: '2400' }))),
+
         h(Group, { title: 'Income' },
           h(Num, { id: 'income', label: 'Income', hint: 'before or after tax, as picked below', value: s.income, onChange: set('income'), pre: '$' }),
           h('div', { className: 'toggles' },
@@ -702,10 +725,12 @@ function App() {
               : h('a', { href: 'https://www.ncsha.org/housing-help/', target: '_blank', rel: 'noopener' }, 'find your state’s housing finance agency ↗')))),
 
       h('div', { className: 'split' },
+        h(RangeCard, { min: num(s.payMin, NaN), max: num(s.payMax, NaN), params }),
         h('div', { className: 'cards' }, BANDS.map((b, i) => h(Card, {
           key: b.key, band: b, pct: s.bands[b.key], params,
           onPct: v => setS(p => ({ ...p, bands: { ...p.bands, [b.key]: v } })),
           budget: budgets[i],
+          ends: [b.min, b.max].map(v => baseM * v / 100 - debts),
         }))),
         hasGoal && !simple && h(GoalCard, { budgets, params, goalParams, monthly: dpMonthly, goalLabel: fmtDown(goal), nowLabel: fmtDown(current) }))),
 
