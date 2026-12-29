@@ -1,0 +1,31 @@
+# Home Purchase Calc: Features
+
+Single-file calculator comparing three ways to use cash on a home purchase.
+
+- **Live:** https://corymu.github.io/Home-Purchase-Calc/
+- **Repo:** https://github.com/corymu/Home-Purchase-Calc (public)
+- **Publish a change:** `./push.sh "what changed"`
+
+## Built
+
+- **Three options:** all cash down, smaller down payment with the rest invested, points to buy down the rate
+- **Monthly cost table:** principal and interest, tax, insurance, HOA, maintenance, PMI
+- **Net worth chart** by year, with hover details
+- **Verdict:** winner at your time frame, B break-even return, C points payback
+- **Fair comparison toggle:** invests the monthly payment difference
+- **Saved inputs** in the browser, with reset to example numbers
+- **Home Budget Bands page** (`budget-bands.html`): affordability bands, monthly split, rent vs buy, down payment goal
+- **Tab bar** on both pages to switch between them
+
+## Tasks
+
+### Publishing
+
+- [x] **Put the calculator online.** Done when the Pages URL loads.
+  - [x] Set up git and push to `main`
+  - [x] Turn on GitHub Pages
+
+## Known limits
+
+- No closing or selling costs, no mortgage interest deduction
+- Tax and insurance stay flat

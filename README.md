@@ -12,6 +12,17 @@ Inputs are saved in your browser (localStorage). No build step, no dependencies:
 
 Simplified model: no closing or selling costs, no mortgage interest deduction, and tax and insurance stay flat. Not financial advice.
 
+## Home Budget Bands (second page)
+
+`budget-bands.html` is a home-buying planner, reached from the tab bar at the top of either page:
+
+- **Affordability bands:** max payment and home price at three spending levels.
+- **Monthly split:** take-home pay divided into categories.
+- **Rent vs buy:** net worth of each over your chosen number of years.
+- **Down payment goal:** what's left to save and when you'd get there.
+
+It loads React and fonts from public CDNs, so it needs an internet connection. State tax and insurance figures and the default rate are estimates.
+
 ## Editing and publishing
 
-Edit `index.html` directly; there is no build step. To publish, run `./push.sh "what changed"` from Terminal in this folder. The site is served by GitHub Pages from the `main` branch (repo Settings, Pages).
+Edit `index.html` or `budget-bands.html` directly; there is no build step. To publish, run `./push.sh "what changed"` from Terminal in this folder. The site is served by GitHub Pages from the `main` branch (repo Settings, Pages).
