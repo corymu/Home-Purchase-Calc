@@ -17,6 +17,7 @@ Single-file calculator comparing three ways to use cash on a home purchase.
 - **Home Budget Bands page** (`budget-bands.html`): affordability bands, monthly split, rent vs buy, down payment goal
 - **Tab bar** on both pages to switch between them
 - **Collapsible input sections** on both pages
+- **Simple / Advanced switch** on both pages (Simple is the default, choice remembered)
 
 ## Tasks
 

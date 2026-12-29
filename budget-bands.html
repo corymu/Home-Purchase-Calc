@@ -118,6 +118,8 @@ header .seg{margin-top:14px}
 .tbl th{font:600 .72rem var(--sans);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .tbl th:first-child,.tbl td:first-child{text-align:left}
 input[type=range]{accent-color:var(--c, var(--fg))}
+@media (min-width:641px){html[data-mode=simple] .srow{grid-template-columns:10px minmax(0,1fr) auto 7.5rem 6.5rem 28px;grid-template-areas:"dot name seg val mo x"}html[data-mode=simple] .srow>.yr{display:none}}
+html[data-mode=simple] .srow>.yr{display:none}
 @media (max-width:640px){
   .srow{grid-template-columns:10px auto minmax(0,1fr) auto;grid-template-areas:"dot name name x" ". seg val mo"}
   .srow>.yr,.srow.head{display:none}
@@ -128,13 +130,35 @@ body{margin:0}
 .tabs a{color:var(--muted);text-decoration:none;font-weight:500;font-size:.85rem;padding:8px 12px;border-radius:8px 8px 0 0}
 .tabs a[aria-current=page]{color:var(--fg);background:var(--raise)}
 .tabs a:focus-visible{outline:2px solid var(--faint);outline-offset:-2px}
+.mode{display:inline-flex;gap:2px;margin:0 0 4px auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px}
+.mode button{background:transparent;border:0;color:var(--muted);font:500 .8rem var(--sans);padding:5px 10px;border-radius:6px;cursor:pointer}
+.mode button[aria-pressed=true]{background:var(--raise);color:var(--fg)}
+html[data-mode=simple] .adv{display:none!important}
+html:not([data-mode=simple]) .simp{display:none!important}
 </style>
 </head>
 <body>
 <nav class="tabs" aria-label="Calculators">
   <a href="index.html">Down Payment vs Invest</a>
   <a href="budget-bands.html" aria-current="page">Home Budget Bands</a>
+  <span class="mode" role="group" aria-label="Detail level"><button type="button" data-m="simple">Simple</button><button type="button" data-m="advanced">Advanced</button></span>
 </nav>
+<script>
+(function(){
+  function set(m){
+    document.documentElement.dataset.mode=m;
+    document.querySelectorAll('.mode button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.m===m)});
+    dispatchEvent(new Event('modechange'));
+  }
+  var saved;try{saved=localStorage.getItem('home-calc-mode')}catch(e){}
+  set(saved==='advanced'?'advanced':'simple');
+  document.querySelector('.mode').addEventListener('click',function(e){
+    var m=e.target.dataset.m;if(!m)return;
+    try{localStorage.setItem('home-calc-mode',m)}catch(x){}
+    set(m);
+  });
+})();
+</script>
 
 <div id="root"></div>
 
@@ -142,8 +166,8 @@ body{margin:0}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script>
 // Collapsible input section. Native <details>, so open/closed is left to the browser.
-function Group({ title, children }) {
-  return React.createElement('details', { className: 'group', open: true },
+function Group({ title, adv, children }) {
+  return React.createElement('details', { className: adv ? 'group adv' : 'group', open: true },
     React.createElement('summary', null, React.createElement('h2', null, title)),
     React.createElement('div', { className: 'body' }, children));
 }
@@ -206,8 +230,8 @@ const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD',
 const $ = x => usd.format(Math.round(x));
 const num = (v, d) => { const x = parseFloat(v); return isFinite(x) ? x : d; };
 
-function Num({ id, label, hint, value, onChange, pre, post, placeholder, step }) {
-  return h('label', { className: 'field', htmlFor: id },
+function Num({ adv, id, label, hint, value, onChange, pre, post, placeholder, step }) {
+  return h('label', { className: adv ? 'field adv' : 'field', htmlFor: id },
     h('span', null, label),
     hint && h('small', null, hint),
     h('div', { className: 'box' },
@@ -283,18 +307,18 @@ function Card({ band, pct, onPct, budget, params, dp }) {
   const price = budget > 0 ? maxPrice(budget, params) : 0;
   const pay = payment(price, params);
   return h('section', { className: 'card', style: { '--c': band.color } },
-    h('div', { className: 'card-top' }, h('h3', null, band.name), h('span', { className: 'range' }, `${band.min}–${band.max}%`)),
+    h('div', { className: 'card-top' }, h('h3', null, band.name), h('span', { className: 'range adv' }, `${band.min}–${band.max}%`)),
     h('div', null,
       h('div', { className: 'pct' }, pct + '%', h('small', null, 'of income')),
-      h('input', { type: 'range', id: 'pct-' + band.key, min: band.min, max: band.max, step: 1, value: pct, 'aria-label': band.name + ' share of income', onChange: e => onPct(+e.target.value) })),
+      h('input', { className: 'adv', type: 'range', id: 'pct-' + band.key, min: band.min, max: band.max, step: 1, value: pct, 'aria-label': band.name + ' share of income', onChange: e => onPct(+e.target.value) })),
     budget <= 0
       ? h('p', { className: 'warn' }, 'Existing debts use up this band’s whole budget.')
       : h(React.Fragment, null,
           h('div', null, h('div', { className: 'k' }, 'Max monthly payment'), h('div', { className: 'v' }, $(budget) + ' /mo')),
           h('div', null, h('div', { className: 'k' }, 'Max home price'), h('div', { className: 'price' }, $(price)),
             h('div', { className: 'sub' }, price ? `${$(pay.down)} down · ${$(pay.loan)} loan` : 'Budget doesn’t cover home insurance and HOA')),
-          h('div', { className: 'bar', 'aria-hidden': true }, PARTS.map(([k, , c]) => h('i', { key: k, style: { width: (pay.total ? pay[k] / pay.total * 100 : 0) + '%', background: c } }))),
-          h('div', { className: 'parts' }, PARTS.map(([k, t, c]) =>
+          h('div', { className: 'bar adv', 'aria-hidden': true }, PARTS.map(([k, , c]) => h('i', { key: k, style: { width: (pay.total ? pay[k] / pay.total * 100 : 0) + '%', background: c } }))),
+          h('div', { className: 'parts adv' }, PARTS.map(([k, t, c]) =>
             h('div', { key: k }, h('span', null, h('i', { style: { background: c } }), t), h('span', null, pay[k] ? $(pay[k]) : '—'))))));
 }
 
@@ -322,8 +346,8 @@ function Split({ s, setS, netM }) {
     h('div', { className: 'rail' },
       h(Group, { title: 'Income' },
         h(Num, { id: 'splitIncome', label: 'Monthly take-home', hint: 'blank = use the Home price tab', value: s.splitIncome, onChange: v => setS(p => ({ ...p, splitIncome: v })), pre: '$', placeholder: String(Math.round(netM)) }),
-        h('div', { className: 'note' }, 'Home price tab take-home: ', h('b', null, $(netM)), '/mo'),
-        h('div', { className: 'toggles', style: { alignItems: 'center' } },
+        h('div', { className: 'note adv' }, 'Home price tab take-home: ', h('b', null, $(netM)), '/mo'),
+        h('div', { className: 'toggles adv', style: { alignItems: 'center' } },
           h('span', { className: 'note' }, 'Percents apply to'),
           h(Seg, { label: 'Percents apply to', value: s.splitBase, onChange: v => setS(p => ({ ...p, splitBase: v })), options: [['income', 'Full income'], ['left', 'Left after fixed $']] }))),
       h(Group, { title: 'Summary' },
@@ -336,7 +360,7 @@ function Split({ s, setS, netM }) {
       h('div', { className: 'bar', style: { height: '10px', borderRadius: '5px' }, 'aria-hidden': true },
         amounts.map((a, i) => h('i', { key: s.rows[i].id, style: { width: (a / Math.max(income, total) * 100 || 0) + '%', background: color(i) } }))),
       h('div', { className: 'srows' },
-        h('div', { className: 'srow head' }, h('span'), h('span', null, 'Category'), h('span', null, 'Type'), h('span', null, 'Amount'), h('span', { style: { textAlign: 'right' } }, 'Monthly'), h('span', { style: { textAlign: 'right' } }, 'Yearly'), h('span')),
+        h('div', { className: 'srow head' }, h('span'), h('span', null, 'Category'), h('span', null, 'Type'), h('span', null, 'Amount'), h('span', { style: { textAlign: 'right' } }, 'Monthly'), h('span', { className: 'yr', style: { textAlign: 'right' } }, 'Yearly'), h('span')),
         s.rows.map((r, i) => h('div', { className: 'srow', key: r.id },
           h('i', { className: 'dot', style: { background: color(i) } }),
           h('div', { className: 'box name' }, h('input', { className: 'txt', id: 'row-name-' + r.id, 'aria-label': 'Category name', value: r.name, onChange: e => upd(i, { name: e.target.value }) })),
@@ -487,7 +511,8 @@ function buyScenario(s, params, bandPrices) {
   return { price, p, note, pi: pi != null ? Math.max(0, pi) : piFor(loan, p.rate, n) };
 }
 
-function RentBuy({ s, setS, params, bandPrices }) {
+function RentBuy({ s, setS, params, bandPrices, simple }) {
+  if (simple) s = { ...s, rbChoice: 'custom' };
   const set = k => v => setS(p => ({ ...p, [k]: v }));
   const r = {
     price: num(s.rbPrice, 0), app: num(s.rbApp, 0), closing: num(s.rbClosing, 0), selling: num(s.rbSelling, 0), maint: num(s.rbMaint, 0),
@@ -507,14 +532,14 @@ function RentBuy({ s, setS, params, bandPrices }) {
       h(Group, { title: 'Time frame' },
         h('label', { className: 'field', htmlFor: 'rbYears' }, h('span', null, `Years to compare: ${r.years}`), h('small', null, 'how long you expect to stay'),
           h('input', { type: 'range', id: 'rbYears', min: 1, max: 30, step: 1, value: r.years, style: { '--c': 'var(--fg)' }, onChange: e => set('rbYears')(+e.target.value) })),
-        h('div', { className: 'toggles', style: { alignItems: 'center', justifyContent: 'space-between' } },
+        h('div', { className: 'toggles adv', style: { alignItems: 'center', justifyContent: 'space-between' } },
           h('span', { className: 'note' }, 'Invest the monthly difference'),
           h(Seg, { label: 'Invest the monthly difference', value: s.rbInvest ? 'on' : 'off', onChange: v => set('rbInvest')(v === 'on'), options: [['on', 'On'], ['off', 'Off']] })),
         s.rbInvest
-          ? h(Num, { id: 'rbReturn', label: 'Investment return', hint: 'per year, after tax', value: s.rbReturn, onChange: set('rbReturn'), post: '%', step: 0.1 })
-          : h('div', { className: 'note' }, 'Savings are kept as cash with no growth.')),
+          ? h(Num, { adv: true, id: 'rbReturn', label: 'Investment return', hint: 'per year, after tax', value: s.rbReturn, onChange: set('rbReturn'), post: '%', step: 0.1 })
+          : h('div', { className: 'note adv' }, 'Savings are kept as cash with no growth.')),
       h(Group, { title: 'Home to buy' },
-        h(Seg, { label: 'Buy scenario', value: s.rbChoice, onChange: set('rbChoice'), options: [...BANDS.map(b => [b.key, b.name]), ['custom', 'Custom']] }),
+        !simple && h(Seg, { label: 'Buy scenario', value: s.rbChoice, onChange: set('rbChoice'), options: [...BANDS.map(b => [b.key, b.name]), ['custom', 'Custom']] }),
         band
           ? h('div', { className: 'note' }, `${band.name} band (${s.bands[band.key]}%): max price `, h('b', null, $(sc.price)), `. Down payment, ${params.rate}% mortgage rate, ${params.term}-year term, property tax, home insurance, HOA and PMI come from the Home price tab.`)
           : h(React.Fragment, null,
@@ -524,50 +549,51 @@ function RentBuy({ s, setS, params, bandPrices }) {
                 h(Seg, { label: 'Down payment unit', value: downMode, onChange: v => setS(p => ({ ...p, rbDownMode: v, rbDown: '' })), options: [['pct', '%'], ['amt', '$']] })),
               h(Num, { id: 'rbDown', label: 'Down payment', hint: 'paid at closing', value: s.rbDown, onChange: set('rbDown'), pre: downMode === 'amt' ? '$' : null, post: downMode === 'pct' ? '%' : null, placeholder: String(downMode === 'pct' ? params.downPct : params.downAmt) }),
               h('div', { className: 'row' },
-                h(Num, { id: 'rbRate', label: 'Mortgage rate', hint: 'per year', value: s.rbRate, onChange: set('rbRate'), post: '%', step: 0.01, placeholder: s.rbPay ? 'from payment' : String(params.rate) }),
-                h('label', { className: 'field', htmlFor: 'rbTerm' }, h('span', null, 'Loan term'), h('small', null, 'years to pay off'),
+                h(Num, { adv: true, id: 'rbRate', label: 'Mortgage rate', hint: 'per year', value: s.rbRate, onChange: set('rbRate'), post: '%', step: 0.01, placeholder: s.rbPay ? 'from payment' : String(params.rate) }),
+                h('label', { className: 'field adv', htmlFor: 'rbTerm' }, h('span', null, 'Loan term'), h('small', null, 'years to pay off'),
                   h('div', { className: 'box' }, h('select', { id: 'rbTerm', value: s.rbTerm || String(params.term), onChange: e => set('rbTerm')(e.target.value) },
                     [10, 15, 20, 25, 30, 40].map(t => h('option', { key: t, value: String(t) }, t + ' years')))))),
-              h(Num, { id: 'rbPay', label: 'Mortgage payment', hint: 'per month, optional', value: s.rbPay, onChange: set('rbPay'), pre: '$', placeholder: Math.round(sc.pi) + ' P&I' }),
-              s.rbPay && h(Seg, { label: 'Payment includes', value: s.rbPayIncl ? 'all' : 'pi', onChange: v => set('rbPayIncl')(v === 'all'), options: [['pi', 'Principal & interest'], ['all', 'Incl. tax, home insurance, PMI, HOA']] }),
+              h(Num, { adv: true, id: 'rbPay', label: 'Mortgage payment', hint: 'per month, optional', value: s.rbPay, onChange: set('rbPay'), pre: '$', placeholder: Math.round(sc.pi) + ' P&I' }),
+              s.rbPay && !simple && h(Seg, { label: 'Payment includes', value: s.rbPayIncl ? 'all' : 'pi', onChange: v => set('rbPayIncl')(v === 'all'), options: [['pi', 'Principal & interest'], ['all', 'Incl. tax, home insurance, PMI, HOA']] }),
               h('div', { className: 'row' },
-                h(Num, { id: 'rbTax', label: 'Property tax', hint: 'of home price per year', value: s.rbTax, onChange: set('rbTax'), post: '%', step: 0.01, placeholder: String(params.taxRate) }),
-                h(Num, { id: 'rbIns', label: 'Home insurance', hint: 'per year', value: s.rbIns, onChange: set('rbIns'), pre: '$', placeholder: String(params.insurance) })),
-              h(Num, { id: 'rbHoa', label: 'HOA', hint: 'per month', value: s.rbHoa, onChange: set('rbHoa'), pre: '$', placeholder: String(params.hoa) }),
-              sc.note && h('div', { className: 'note' + (/can’t|doesn’t/.test(sc.note) ? ' bad' : '') }, sc.note),
-              h('div', { className: 'note' }, 'Blank fields use the Home price tab. Enter a mortgage rate, a payment, or both.')),
-        h('div', { className: 'row' },
-          h(Num, { id: 'rbApp', label: 'Home appreciation', hint: 'per year', value: s.rbApp, onChange: set('rbApp'), post: '%', step: 0.1 }),
-          h(Num, { id: 'rbMaint', label: 'Maintenance', hint: 'of home price per year', value: s.rbMaint, onChange: set('rbMaint'), post: '%', step: 0.1 })),
-        h('div', { className: 'row' },
-          h(Num, { id: 'rbClosing', label: 'Closing costs', hint: 'of home price', value: s.rbClosing, onChange: set('rbClosing'), post: '%', step: 0.1 }),
-          h(Num, { id: 'rbSelling', label: 'Selling costs', hint: 'of sale price', value: s.rbSelling, onChange: set('rbSelling'), post: '%', step: 0.1 })),
-        custom && h('div', { className: 'note' }, 'PMI rate comes from the Home price tab.')),
+                h(Num, { adv: true, id: 'rbTax', label: 'Property tax', hint: 'of home price per year', value: s.rbTax, onChange: set('rbTax'), post: '%', step: 0.01, placeholder: String(params.taxRate) }),
+                h(Num, { adv: true, id: 'rbIns', label: 'Home insurance', hint: 'per year', value: s.rbIns, onChange: set('rbIns'), pre: '$', placeholder: String(params.insurance) })),
+              h(Num, { adv: true, id: 'rbHoa', label: 'HOA', hint: 'per month', value: s.rbHoa, onChange: set('rbHoa'), pre: '$', placeholder: String(params.hoa) }),
+              sc.note && h('div', { className: 'note adv' + (/can’t|doesn’t/.test(sc.note) ? ' bad' : '') }, sc.note),
+              h('div', { className: 'note adv' }, 'Blank fields use the Home price tab. Enter a mortgage rate, a payment, or both.')),
+        h('div', { className: 'row adv' },
+          h(Num, { adv: true, id: 'rbApp', label: 'Home appreciation', hint: 'per year', value: s.rbApp, onChange: set('rbApp'), post: '%', step: 0.1 }),
+          h(Num, { adv: true, id: 'rbMaint', label: 'Maintenance', hint: 'of home price per year', value: s.rbMaint, onChange: set('rbMaint'), post: '%', step: 0.1 })),
+        h('div', { className: 'row adv' },
+          h(Num, { adv: true, id: 'rbClosing', label: 'Closing costs', hint: 'of home price', value: s.rbClosing, onChange: set('rbClosing'), post: '%', step: 0.1 }),
+          h(Num, { adv: true, id: 'rbSelling', label: 'Selling costs', hint: 'of sale price', value: s.rbSelling, onChange: set('rbSelling'), post: '%', step: 0.1 })),
+        custom && h('div', { className: 'note adv' }, 'PMI rate comes from the Home price tab.')),
       h(Group, { title: 'Renting' },
         h('div', { className: 'row' },
           h(Num, { id: 'rbRent', label: 'Rent', hint: 'per month', value: s.rbRent, onChange: set('rbRent'), pre: '$' }),
-          h(Num, { id: 'rbRentGrowth', label: 'Rent increase', hint: 'per year', value: s.rbRentGrowth, onChange: set('rbRentGrowth'), post: '%', step: 0.1 })),
-        h('div', { className: 'row' },
-          h(Num, { id: 'rbRentersIns', label: "Renter's insurance", hint: 'per month', value: s.rbRentersIns, onChange: set('rbRentersIns'), pre: '$' }),
-          h(Num, { id: 'rbInfl', label: 'Cost increase', hint: 'insurance and HOA, per year', value: s.rbInfl, onChange: set('rbInfl'), post: '%', step: 0.1 })))),
+          h(Num, { adv: true, id: 'rbRentGrowth', label: 'Rent increase', hint: 'per year', value: s.rbRentGrowth, onChange: set('rbRentGrowth'), post: '%', step: 0.1 })),
+        h('div', { className: 'row adv' },
+          h(Num, { adv: true, id: 'rbRentersIns', label: "Renter's insurance", hint: 'per month', value: s.rbRentersIns, onChange: set('rbRentersIns'), pre: '$' }),
+          h(Num, { adv: true, id: 'rbInfl', label: 'Cost increase', hint: 'insurance and HOA, per year', value: s.rbInfl, onChange: set('rbInfl'), post: '%', step: 0.1 })))),
 
     h('div', { className: 'split' },
       h('section', { className: 'card' },
         h('div', null,
           h('div', { className: 'k' }, `After ${r.years} year${r.years > 1 ? 's' : ''}`),
           h('div', { className: 'price', style: { color: lead >= 0 ? BUY_C : RENT_C } }, (lead >= 0 ? 'Buying' : 'Renting') + ' wins by ' + $(Math.abs(lead))),
+          simple && h('div', { className: 'sub' }, `Assumes a ${sc.p.rate.toFixed(1)}% mortgage rate and typical costs. Switch to Advanced to change them.`),
           h('div', { className: 'sub' }, o.breakeven ? `Buying pulls ahead in year ${o.breakeven}.` : `Buying doesn't catch up within ${r.years} years.`)),
         h('div', { className: 'vs' },
-          h('div', null, h('div', { className: 'k' }, h('i', { style: { background: BUY_C } }), 'Buy: net worth'), h('div', { className: 'v' }, $(o.end.buy)),
-            h('div', { className: 'sub' }, `Year-1 cost ${$(o.buyY1)}/mo · upfront ${$(o.down + o.closing)}`)),
-          h('div', null, h('div', { className: 'k' }, h('i', { style: { background: RENT_C } }), 'Rent: net worth'), h('div', { className: 'v' }, $(o.end.rent)),
-            h('div', { className: 'sub' }, `Year-1 cost ${$(o.rentY1)}/mo · upfront $0`))),
-        h(NWChart, { series: o.series }),
-        h('details', { className: 'tbl' }, h('summary', null, 'Year-by-year table'),
+          h('div', null, h('div', { className: 'k' }, h('i', { style: { background: BUY_C } }), simple ? 'If you buy, you own' : 'Buy: net worth'), h('div', { className: 'v' }, $(o.end.buy)),
+            h('div', { className: 'sub' }, simple ? `${$(o.buyY1)} a month to start, ${$(o.down + o.closing)} up front` : `Year-1 cost ${$(o.buyY1)}/mo · upfront ${$(o.down + o.closing)}`)),
+          h('div', null, h('div', { className: 'k' }, h('i', { style: { background: RENT_C } }), simple ? 'If you rent, you own' : 'Rent: net worth'), h('div', { className: 'v' }, $(o.end.rent)),
+            h('div', { className: 'sub' }, simple ? `${$(o.rentY1)} a month to start` : `Year-1 cost ${$(o.rentY1)}/mo · upfront $0`))),
+        !simple && h(NWChart, { series: o.series }),
+        h('details', { className: 'tbl adv' }, h('summary', null, 'Year-by-year table'),
           h('div', { style: { overflowX: 'auto' } }, h('table', null,
             h('thead', null, h('tr', null, h('th', null, 'Year'), h('th', null, 'Buy net worth'), h('th', null, 'Rent net worth'), h('th', null, 'Difference'))),
             h('tbody', null, o.series.map(p => h('tr', { key: p.y }, h('td', null, p.y || 'Now'), h('td', null, $(p.buy)), h('td', null, $(p.rent)), h('td', null, $(p.buy - p.rent))))))))),
-      h('div', { className: 'cards' },
+      h('div', { className: 'cards adv' },
         h('section', { className: 'card' }, h('h3', { style: { color: BUY_C } }, 'Buying: money you don’t get back'),
           h('div', { className: 'price' }, $(o.buySunk)),
           h('div', { className: 'parts' },
@@ -583,6 +609,12 @@ function RentBuy({ s, setS, params, bandPrices }) {
 function App() {
   const [s, setS] = React.useState(load);
   React.useEffect(() => save(s), [s]);
+  const [simple, setSimple] = React.useState(document.documentElement.dataset.mode === 'simple');
+  React.useEffect(() => {
+    const on = () => setSimple(document.documentElement.dataset.mode === 'simple');
+    addEventListener('modechange', on);
+    return () => removeEventListener('modechange', on);
+  }, []);
   const set = k => v => setS(p => ({ ...p, [k]: v }));
 
   const inc = num(s.income, 0);
@@ -615,21 +647,21 @@ function App() {
     h('header', null, h('h1', null, 'Home Budget Bands'),
       h('p', null, {
         split: 'Split monthly take-home into fixed amounts and percentages. Everything saves in this browser.',
-        rentbuy: 'Net worth over time if you buy versus rent and invest what you save. Everything saves in this browser.',
-      }[s.tab] || 'How much house each spending style buys. Slide within a band to fine-tune; everything saves in this browser.'),
+        rentbuy: simple ? 'See whether buying or renting leaves you with more.' : 'Net worth over time if you buy versus rent and invest what you save. Everything saves in this browser.',
+      }[s.tab] || (simple ? `How much house you can afford at three spending levels. Assumes a ${params.rate}% mortgage rate over ${params.term} years.` : 'How much house each spending style buys. Slide within a band to fine-tune; everything saves in this browser.')),
       h(Seg, { label: 'View', value: s.tab, onChange: set('tab'), options: [['home', 'Home price'], ['split', 'Monthly split'], ['rentbuy', 'Rent vs buy']] })),
-    s.tab === 'split' ? h(Split, { s, setS, netM }) : s.tab === 'rentbuy' ? h(RentBuy, { s, setS, params, bandPrices: BANDS.map(b => { const bud = baseM * s.bands[b.key] / 100 - debts; return bud > 0 ? maxPrice(bud, params) : 0; }) }) : h('div', { className: 'layout' },
+    s.tab === 'split' ? h(Split, { s, setS, netM }) : s.tab === 'rentbuy' ? h(RentBuy, { s, setS, params, simple, bandPrices: BANDS.map(b => { const bud = baseM * s.bands[b.key] / 100 - debts; return bud > 0 ? maxPrice(bud, params) : 0; }) }) : h('div', { className: 'layout' },
       h('div', { className: 'rail' },
         h(Group, { title: 'Income' },
           h(Num, { id: 'income', label: 'Income', hint: 'before or after tax, as picked below', value: s.income, onChange: set('income'), pre: '$' }),
           h('div', { className: 'toggles' },
             h(Seg, { label: 'Period', value: s.period, onChange: set('period'), options: [['monthly', 'Monthly'], ['annual', 'Annual']] }),
-            h(Seg, { label: 'Basis', value: s.basis, onChange: set('basis'), options: [['gross', 'Gross'], ['net', 'Take-home']] })),
-          h(Num, { id: 'takeHome', label: 'Take-home share', hint: 'of gross pay; blank = 80%', value: s.takeHome, onChange: set('takeHome'), post: '%', placeholder: '80' }),
-          h('div', { className: 'note' }, 'Gross ', h('b', null, $(grossM)), '/mo · Take-home ', h('b', null, $(netM)), '/mo'),
-          h('div', { className: 'toggles', style: { alignItems: 'center' } },
+            h(Seg, { label: 'Basis', value: s.basis, onChange: set('basis'), options: [['gross', 'Before tax'], ['net', 'Take-home']] })),
+          h(Num, { adv: true, id: 'takeHome', label: 'Take-home share', hint: 'of pay before tax; blank = 80%', value: s.takeHome, onChange: set('takeHome'), post: '%', placeholder: '80' }),
+          h('div', { className: 'note adv' }, 'Before tax ', h('b', null, $(grossM)), '/mo · Take-home ', h('b', null, $(netM)), '/mo'),
+          h('div', { className: 'toggles adv', style: { alignItems: 'center' } },
             h('span', { className: 'note' }, 'Bands are based on'),
-            h(Seg, { label: 'Bands are based on', value: s.budgetBase, onChange: set('budgetBase'), options: [['net', 'Take-home'], ['gross', 'Gross']] })),
+            h(Seg, { label: 'Bands are based on', value: s.budgetBase, onChange: set('budgetBase'), options: [['net', 'Take-home'], ['gross', 'Before tax']] })),
           h(Num, { id: 'debts', label: 'Monthly debts', hint: 'car, student loans, cards', value: s.debts, onChange: set('debts'), pre: '$' })),
 
         h(Group, { title: 'Loan' },
@@ -639,14 +671,14 @@ function App() {
           s.downMode === 'pct'
             ? h(Num, { id: 'downPct', label: 'Down payment', hint: 'what you have now', value: s.downPct, onChange: set('downPct'), post: '%' })
             : h(Num, { id: 'downAmt', label: 'Down payment', hint: 'what you have now', value: s.downAmt, onChange: set('downAmt'), pre: '$' }),
-          h('div', { className: 'row' },
+          h('div', { className: 'row adv' },
             h(Num, { id: 'rate', label: 'Mortgage rate', hint: 'per year', value: s.rate, onChange: set('rate'), post: '%', step: 0.01 }),
             h('label', { className: 'field', htmlFor: 'term' }, h('span', null, 'Loan term'), h('small', null, 'years to pay off'),
               h('div', { className: 'box' }, h('select', { id: 'term', value: s.term, onChange: e => set('term')(e.target.value) },
                 [10, 15, 20, 25, 30, 40].map(t => h('option', { key: t, value: String(t) }, t + ' years')))))),
-          h(Num, { id: 'pmiRate', label: 'PMI rate', hint: downLow === false ? 'off: down payment is 20% or more' : 'of loan per year, if down is under 20%', value: s.pmiRate, onChange: set('pmiRate'), post: '%' })),
+          h(Num, { adv: true, id: 'pmiRate', label: 'PMI rate', hint: downLow === false ? 'off: down payment is 20% or more' : 'of loan per year, if down is under 20%', value: s.pmiRate, onChange: set('pmiRate'), post: '%' })),
 
-        h(Group, { title: 'Down payment goal' },
+        h(Group, { adv: true, title: 'Down payment goal' },
           h(Num, { id: 'dpGoal', label: 'Down payment goal', hint: 'same unit ($ or %) as the Loan section', value: s.dpGoal, onChange: set('dpGoal'), pre: s.downMode === 'amt' ? '$' : null, post: s.downMode === 'pct' ? '%' : null, placeholder: s.downMode === 'pct' ? '20' : '90000' }),
           isFinite(goal) && !hasGoal && h('div', { className: 'note' }, 'Your goal is at or below what you have now, so there’s nothing to compare.'),
           h('label', { className: 'field', htmlFor: 'dpRow' }, h('span', null, 'Monthly savings'), h('small', null, 'Monthly split category that goes to the goal'),
@@ -660,11 +692,11 @@ function App() {
           h('label', { className: 'field', htmlFor: 'state' }, h('span', null, 'State'), h('small', null, 'fills in tax and insurance estimates'),
             h('div', { className: 'box' }, h('select', { id: 'state', value: s.state, onChange: e => pickState(e.target.value) },
               Object.entries(STATES).map(([k, [n]]) => h('option', { key: k, value: k }, n))))),
-          h('div', { className: 'row' },
+          h('div', { className: 'row adv' },
             h(Num, { id: 'taxRate', label: 'Property tax', hint: 'of home price per year', value: s.taxRate, onChange: set('taxRate'), post: '%', step: 0.01 }),
             h(Num, { id: 'insurance', label: 'Home insurance', hint: 'per year', value: s.insurance, onChange: set('insurance'), pre: '$' })),
-          h(Num, { id: 'hoa', label: 'HOA', hint: 'per month', value: s.hoa, onChange: set('hoa'), pre: '$' }),
-          h('div', { className: 'note link' }, 'First-time buyer and down payment help: ',
+          h(Num, { adv: true, id: 'hoa', label: 'HOA', hint: 'per month', value: s.hoa, onChange: set('hoa'), pre: '$' }),
+          h('div', { className: 'note link adv' }, 'First-time buyer and down payment help: ',
             hfa
               ? h('a', { href: 'https://' + hfa[1], target: '_blank', rel: 'noopener' }, hfa[0] + ' ↗')
               : h('a', { href: 'https://www.ncsha.org/housing-help/', target: '_blank', rel: 'noopener' }, 'find your state’s housing finance agency ↗')))),
@@ -675,7 +707,7 @@ function App() {
           onPct: v => setS(p => ({ ...p, bands: { ...p.bands, [b.key]: v } })),
           budget: budgets[i],
         }))),
-        hasGoal && h(GoalCard, { budgets, params, goalParams, monthly: dpMonthly, goalLabel: fmtDown(goal), nowLabel: fmtDown(current) }))),
+        hasGoal && !simple && h(GoalCard, { budgets, params, goalParams, monthly: dpMonthly, goalLabel: fmtDown(goal), nowLabel: fmtDown(current) }))),
 
     h('div', { className: 'foot' },
       h('span', null, 'Default mortgage rate 7.4% ≈ national 30-yr average, Oct 2026. State tax and insurance figures are rough estimates; replace with real quotes.'),
