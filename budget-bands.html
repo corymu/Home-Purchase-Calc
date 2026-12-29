@@ -9,8 +9,8 @@
 <style>
 /* Layout: inputs rail on the left, three band cards side by side on the right; stacks to one column on phones. */
 :root{
-  --bg:#0e1113; --surface:#15191c; --raise:#1c2125; --line:#272d32;
-  --fg:#e7e9e8; --muted:#8b949a; --faint:#5c656b;
+  --bg:#26292b; --surface:#2c3033; --raise:#33373b; --line:#3d4247;
+  --fg:#e7e9e8; --muted:#a7afb5; --faint:#8e979d;
   --b1:#7cc4a4; --b2:#d6b16e; --b3:#d98a7e;
   --sans:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
@@ -121,7 +121,7 @@ input[type=range]{accent-color:var(--c, var(--fg))}
 }
 body{margin:0}
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-.tabs{display:flex;flex-wrap:wrap;gap:4px;max-width:1200px;margin:0 auto 24px;border-bottom:1px solid var(--line)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;width:100%;max-width:1200px;margin:0 auto 24px;border-bottom:1px solid var(--line)}
 .tabs a{color:var(--muted);text-decoration:none;font-weight:500;font-size:.85rem;padding:8px 12px;border-radius:8px 8px 0 0}
 .tabs a[aria-current=page]{color:var(--fg);background:var(--raise)}
 .tabs a:focus-visible{outline:2px solid var(--faint);outline-offset:-2px}

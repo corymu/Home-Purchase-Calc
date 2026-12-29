@@ -25,4 +25,6 @@ It loads React and fonts from public CDNs, so it needs an internet connection. S
 
 ## Editing and publishing
 
+Both pages share one dark style: the same color and font tokens at the top of each `<style>` block. Change them in both files.
+
 Edit `index.html` or `budget-bands.html` directly; there is no build step. To publish, run `./push.sh "what changed"` from Terminal in this folder. The site is served by GitHub Pages from the `main` branch (repo Settings, Pages).
