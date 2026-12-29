@@ -8,8 +8,8 @@
 /* Layout: inputs rail on the left, monthly comparison + net worth chart on the right; stacks on phones. */
 /* Style guide tokens match budget-bands.html. Change both together. */
 :root{
-  --bg:#26292b; --surface:#2c3033; --raise:#33373b; --line:#3d4247;
-  --fg:#e7e9e8; --muted:#a7afb5; --faint:#8e979d;
+  --bg:#1a1d1f; --surface:#212527; --raise:#272c30; --line:#32383c;
+  --fg:#e7e9e8; --muted:#99a2a8; --faint:#7f888e;
   --b1:#7cc4a4; --b2:#d6b16e; --b3:#d98a7e;
   --sans:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
@@ -32,8 +32,9 @@ header p{color:var(--muted);margin:4px 0 0;max-width:62ch}
 .rail{display:grid;gap:22px;position:sticky;top:16px}
 .panel.rail{background:none;border:0;padding:0}
 @media (max-width:900px){.rail{position:static}}
-fieldset{border:0;border-bottom:1px solid var(--line);padding:0 0 22px;margin:0;display:grid;gap:12px;min-width:0}
-legend{font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600;padding:0;margin-bottom:12px}
+.group{border-bottom:1px solid var(--line);padding-bottom:22px;min-width:0}
+.group summary{font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600;cursor:pointer}
+.group .body{display:grid;gap:12px;margin-top:12px}
 .row{display:grid;grid-template-columns:1fr 128px;gap:10px;align-items:center}
 .row label{color:var(--muted);font-size:.8rem}
 .row small{display:block;color:var(--faint);font-size:.72rem}
@@ -99,38 +100,48 @@ svg .val{fill:var(--fg);font-weight:500}
 
   <div class="grid">
     <form class="panel rail" id="f" onsubmit="return false">
-      <fieldset>
-        <legend>The home</legend>
-        <div class="row"><label for="price">Home price</label><div class="in"><span class="p">$</span><input id="price" type="number" step="1000" min="0" inputmode="decimal"></div></div>
+      <details class="group" open>
+        <summary>Home</summary>
+        <div class="body">
+        <div class="row"><label for="price">Home price<small>purchase price</small></label><div class="in"><span class="p">$</span><input id="price" type="number" step="1000" min="0" inputmode="decimal"></div></div>
         <div class="row"><label for="appr">Home appreciation<small>per year</small></label><div class="in"><input id="appr" type="number" step="0.1" inputmode="decimal"><span class="s">%</span></div></div>
-      </fieldset>
-      <fieldset>
-        <legend>Your cash</legend>
+        </div>
+      </details>
+      <details class="group" open>
+        <summary>Cash</summary>
+        <div class="body">
         <div class="row"><label for="cash">Cash available<small>A puts all of this down</small></label><div class="in"><span class="p">$</span><input id="cash" type="number" step="1000" min="0" inputmode="decimal"></div></div>
-        <div class="row"><label for="downb">B: down payment<small>you invest the difference</small></label><div class="in"><span class="p">$</span><input id="downb" type="number" step="1000" min="0" inputmode="decimal"></div></div>
+        <div class="row"><label for="downb">B: down payment<small>the rest gets invested</small></label><div class="in"><span class="p">$</span><input id="downb" type="number" step="1000" min="0" inputmode="decimal"></div></div>
         <div class="row"><label for="ret">Investment return<small>per year, after tax</small></label><div class="in"><input id="ret" type="number" step="0.1" inputmode="decimal"><span class="s">%</span></div></div>
         <label class="check"><input id="fair" type="checkbox"><span>Invest the monthly difference. Each option with a lower payment invests the gap to the highest payment, so all three spend the same cash each month</span></label>
-      </fieldset>
-      <fieldset>
-        <legend>The loan</legend>
-        <div class="row"><label for="rate">Mortgage rate<small>before any points</small></label><div class="in"><input id="rate" type="number" step="0.05" inputmode="decimal"><span class="s">%</span></div></div>
-        <div class="row"><label for="prem">B: rate bump<small>extra for a smaller down payment</small></label><div class="in"><input id="prem" type="number" step="0.05" inputmode="decimal"><span class="s">%</span></div></div>
-        <div class="row"><label for="pts">C: points bought<small>1 point costs 1% of the loan</small></label><div class="in"><input id="pts" class="plain" type="number" step="0.25" min="0" inputmode="decimal"><span class="s">pts</span></div></div>
-        <div class="row"><label for="drop">C: rate drop per point</label><div class="in"><input id="drop" type="number" step="0.05" min="0" inputmode="decimal"><span class="s">%</span></div></div>
-        <div class="row"><label for="term">Term</label><div class="in"><input id="term" class="plain" type="number" step="5" min="5" max="40" inputmode="numeric"><span class="s">yr</span></div></div>
-        <div class="row"><label for="pmi">PMI rate<small>if down is under 20%, of loan per year</small></label><div class="in"><input id="pmi" type="number" step="0.05" inputmode="decimal"><span class="s">%</span></div></div>
-      </fieldset>
-      <fieldset>
-        <legend>Ongoing costs (same in all)</legend>
+        </div>
+      </details>
+      <details class="group" open>
+        <summary>Loan</summary>
+        <div class="body">
+        <div class="row"><label for="rate">Mortgage rate<small>per year, before points</small></label><div class="in"><input id="rate" type="number" step="0.05" inputmode="decimal"><span class="s">%</span></div></div>
+        <div class="row"><label for="prem">B: extra rate<small>added for the smaller down payment</small></label><div class="in"><input id="prem" type="number" step="0.05" inputmode="decimal"><span class="s">%</span></div></div>
+        <div class="row"><label for="pts">C: points<small>1 point costs 1% of the loan</small></label><div class="in"><input id="pts" class="plain" type="number" step="0.25" min="0" inputmode="decimal"><span class="s">pts</span></div></div>
+        <div class="row"><label for="drop">C: rate cut per point<small>how much each point lowers the rate</small></label><div class="in"><input id="drop" type="number" step="0.05" min="0" inputmode="decimal"><span class="s">%</span></div></div>
+        <div class="row"><label for="term">Loan term<small>years to pay off</small></label><div class="in"><input id="term" class="plain" type="number" step="5" min="5" max="40" inputmode="numeric"><span class="s">yr</span></div></div>
+        <div class="row"><label for="pmi">PMI rate<small>of loan per year, if down is under 20%</small></label><div class="in"><input id="pmi" type="number" step="0.05" inputmode="decimal"><span class="s">%</span></div></div>
+        </div>
+      </details>
+      <details class="group" open>
+        <summary>Ownership costs</summary>
+        <div class="body">
         <div class="row"><label for="tax">Property tax<small>of home price per year</small></label><div class="in"><input id="tax" type="number" step="0.05" inputmode="decimal"><span class="s">%</span></div></div>
         <div class="row"><label for="ins">Home insurance<small>per year</small></label><div class="in"><span class="p">$</span><input id="ins" type="number" step="100" inputmode="decimal"></div></div>
         <div class="row"><label for="hoa">HOA<small>per month</small></label><div class="in"><span class="p">$</span><input id="hoa" type="number" step="10" inputmode="decimal"></div></div>
         <div class="row"><label for="maint">Maintenance<small>of home price per year</small></label><div class="in"><input id="maint" type="number" step="0.1" inputmode="decimal"><span class="s">%</span></div></div>
-      </fieldset>
-      <fieldset>
-        <legend>Time frame</legend>
-        <div class="row"><label for="hor">Compare after</label><div class="in"><input id="hor" class="plain" type="number" step="1" min="1" max="40" inputmode="numeric"><span class="s">yr</span></div></div>
-      </fieldset>
+        </div>
+      </details>
+      <details class="group" open>
+        <summary>Time frame</summary>
+        <div class="body">
+        <div class="row"><label for="hor">Years to compare<small>how long you expect to stay</small></label><div class="in"><input id="hor" class="plain" type="number" step="1" min="1" max="40" inputmode="numeric"><span class="s">yr</span></div></div>
+        </div>
+      </details>
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="reset" id="reset" type="button">Reset to example numbers</button><span class="note" id="saved" aria-live="polite"></span></div>
     </form>
 
@@ -138,7 +149,7 @@ svg .val{fill:var(--fg);font-weight:500}
       <section class="panel verdict" id="verdict" aria-live="polite"></section>
 
       <section class="panel">
-        <h3>Monthly cost</h3>
+        <h3>Monthly payment</h3>
         <div class="heads" id="heads"></div>
         <div class="tblwrap"><table id="tbl"></table></div>
         <p class="note" style="margin-top:10px" id="pminote"></p>
@@ -255,16 +266,16 @@ function render(){
     ['Property tax',[oth.tax,oth.tax,oth.tax]],
     ['Home insurance',[oth.ins,oth.ins,oth.ins]],
     ['HOA',[oth.hoa,oth.hoa,oth.hoa]],
-    ['Maintenance set-aside',[oth.maint,oth.maint,oth.maint]],
+    ['Maintenance',[oth.maint,oth.maint,oth.maint]],
     ['PMI',o.map(function(x){return x.pmi})]
   ];
   var tot=[0,0,0];rows.forEach(function(r){r[1].forEach(function(v,j){tot[j]+=v})});
   var earn=o.map(function(x){return x.inv0*P.ret/1200});
   var html='<thead><tr><th></th>'+OPTS.map(function(q){return '<th>'+q.n+'</th>'}).join('')+'</tr></thead><tbody>';
   rows.forEach(function(r){html+='<tr><td>'+r[0]+'</td>'+r[1].map(function(v){return '<td>'+m(v)+'</td>'}).join('')+'</tr>'});
-  html+='<tr class="total"><td>Monthly total</td>'+tot.map(function(v){return '<td>'+m(v)+'</td>'}).join('')+'</tr>';
+  html+='<tr class="total"><td>Monthly payment</td>'+tot.map(function(v){return '<td>'+m(v)+'</td>'}).join('')+'</tr>';
   var topT=Math.max.apply(null,tot), gap=tot.map(function(v){return P.fair?topT-v:0});
-  if(P.fair)html+='<tr><td>Payment difference invested</td>'+gap.map(function(v){return v>0.5?'<td>'+m(v)+'</td>':'<td>\u2013</td>'}).join('')+'</tr>';
+  if(P.fair)html+='<tr><td>Monthly difference invested</td>'+gap.map(function(v){return v>0.5?'<td>'+m(v)+'</td>':'<td>\u2013</td>'}).join('')+'</tr>';
   html+='<tr><td>Earnings on invested cash</td>'+earn.map(function(v){return v>0?'<td class="neg">\u2212'+m(v)+'</td>':'<td>\u2013</td>'}).join('')+'</tr>';
   html+='<tr class="net"><td>Net of earnings</td>'+tot.map(function(v,j){return '<td>'+m(v-earn[j])+'</td>'}).join('')+'</tr></tbody>';
   $('tbl').innerHTML=html;
