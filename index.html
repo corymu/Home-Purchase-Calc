@@ -53,20 +53,26 @@ input[type=checkbox]{accent-color:var(--b1)}
 input:focus-visible,button:focus-visible{outline:2px solid var(--faint);outline-offset:1px}
 .check{display:flex;gap:9px;align-items:flex-start;font-size:.8rem;color:var(--muted)}
 .check input{margin-top:3px}
+.check .hint{display:block;color:var(--faint);font-size:.72rem}
 .results{display:grid;gap:14px;min-width:0}
 #simple .heads{margin:0}
-#simple .tag{display:flex;align-items:center;gap:8px;font-weight:600}
-#simple .k{font-size:.8rem;color:var(--muted);margin-top:14px}
-#simple .big{font-size:2rem;font-weight:600;font-variant-numeric:tabular-nums}
-#simple .v{font:500 1.15rem var(--mono)}
-#simple .sub{font-size:.8rem;color:var(--muted)}
+#simple .head{background:var(--surface);border:1px solid var(--line)}
 .verdict{border-left:4px solid var(--b2)}
 .verdict h2{font-size:1.25rem;font-weight:600;margin:0 0 4px;line-height:1.25;text-wrap:balance}
 .verdict p{margin:0;color:var(--muted)}
 h3{font-size:1.05rem;font-weight:600;margin:0 0 12px}
-.heads{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:14px}
-.head{background:var(--raise);padding:14px;border-radius:12px;min-width:0}
+.results{container-type:inline-size}
+.heads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+@container (max-width:560px){.heads{grid-template-columns:minmax(0,1fr)}}
+.head{background:var(--raise);padding:12px;border-radius:12px;min-width:0}
 .head .tag{display:flex;align-items:center;gap:8px;font-size:.75rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+.head .k{font-size:.8rem;color:var(--muted);margin-top:12px}
+.head h4{margin:14px 0 2px;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);font-weight:600}
+.line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:.78rem;color:var(--muted)}
+.line span:last-child{font-family:var(--mono);color:var(--fg);margin-left:auto}
+.line.sum span{font-weight:600;color:var(--fg)}
+.line.total{border-bottom:0;font-size:.85rem}
+.line.total span{font-weight:700;color:var(--fg)}
 .sw{width:8px;height:8px;border-radius:2px;display:inline-block;flex:none}
 .head .big{font-size:2rem;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1;margin:8px 0 4px}
 .head .sub{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
@@ -146,7 +152,7 @@ svg .val{fill:var(--fg);font-weight:500}
         <div class="row"><label for="cash">Cash available<small>what you could put down</small></label><div class="in"><span class="p">$</span><input id="cash" type="number" step="1000" min="0" inputmode="decimal"></div></div>
         <div class="row"><div><label for="downb"><span class="adv">B and C: down payment</span><span class="simp">Smaller down payment</span><small id="downbNote"></small></label><span class="unit" role="group" aria-label="Enter down payment as"><button type="button" data-u="pct">%</button><button type="button" data-u="amt">$</button></span></div><div class="in"><span class="p" id="downbPre">$</span><input id="downb" type="number" step="any" min="0" inputmode="decimal"><span class="s" id="downbSuf">%</span><input id="downbMode" type="hidden"></div></div>
         <div class="row adv"><label for="ret">Investment return<small>per year, after tax</small></label><div class="in"><input id="ret" type="number" step="0.1" inputmode="decimal"><span class="s">%</span></div></div>
-        <label class="check adv"><input id="fair" type="checkbox"><span>Invest the monthly difference. Each option with a lower payment invests the gap to the highest payment, so all three spend the same cash each month</span></label>
+        <label class="check"><input id="fair" type="checkbox"><span>Reinvest monthly savings<span class="hint">Whoever has a lower payment invests the difference each month</span></span></label>
         </div>
       </details>
       <details class="group" open>
@@ -301,7 +307,6 @@ function render(){
   $('downbPre').hidden=pct;$('downbSuf').hidden=!pct;
   $('downbNote').textContent=(pct?m(o[1].down):(o[1].down/X.price*100).toFixed(1)+'% of the price')+' down';
   document.querySelectorAll('.unit button').forEach(function(u){u.setAttribute('aria-pressed',u.dataset.u===P.downbMode)});
-  var buy=o[2].cost>0?m(o[2].cost)+' buys '+X.points.toFixed(2)+' points, taking the rate from about '+X.rateFrom.toFixed(2)+'% to '+o[2].rate.toFixed(2)+'%':'No cash left to buy points';
   var rows=[
     ['Principal & interest',o.map(function(x){return x.pi})],
     ['Property tax',[oth.tax,oth.tax,oth.tax]],
@@ -321,14 +326,8 @@ function render(){
   html+='<tr class="net"><td>Net of earnings</td>'+tot.map(function(v,j){return '<td>'+m(v-earn[j])+'</td>'}).join('')+'</tr></tbody>';
   $('tbl').innerHTML=html;
 
-  var subs=[
-    m(o[0].down)+' down ('+(o[0].down/X.price*100).toFixed(1)+'%), loan '+m(o[0].loan)+' at '+o[0].rate.toFixed(2)+'%',
-    m(o[1].down)+' down ('+(o[1].down/X.price*100).toFixed(1)+'%), loan '+m(o[1].loan)+' at '+o[1].rate.toFixed(2)+'%, '+m(o[1].inv0)+' invested',
-    m(o[2].down)+' down ('+(o[2].down/X.price*100).toFixed(1)+'%), loan '+m(o[2].loan)+'. '+buy+(o[2].inv0>0.5?', '+m(o[2].inv0)+' invested':'')
-  ];
-  $('heads').innerHTML=OPTS.map(function(q,j){
-    return '<div class="head"><div class="tag">'+sw(q.c)+q.n+': '+q.t+'</div><div class="big">'+m(tot[j])+'</div><div class="sub">'+subs[j]+(gap[j]>0.5?'. Invests the '+m(gap[j])+' monthly difference':'')+'</div></div>';
-  }).join('');
+  var cards=cardsHtml(X,hor,tot,gap,last,P.ret);
+  $('heads').innerHTML=cards;
 
   var notes=[];
   if(X.clamped)notes.push('Option B down payment is more than your cash, so it was capped at your cash and nothing is invested.');
@@ -359,29 +358,44 @@ function render(){
     OPTS.map(function(q,j){return stat('Option '+q.n+' net worth',m(last.nw[j]),'equity '+m(last.val-last.bal[j])+(last.inv[j]>1?' + investments '+m(last.inv[j]):''))}).join('');
 
   drawChart(pts);
-  simple(P,X,hor,tot,last,buy);
+  simple(P,X,hor,last,cards);
+}
+// One card per option, same lines in the same order, so the three compare across.
+function cardsHtml(X,hor,tot,gap,last,ret){
+  var names=['All cash down','Invest the rest','Lower the rate'];
+  function line(k,v,cls){return '<div class="line'+(cls||'')+'"><span>'+k+'</span><span>'+v+'</span></div>'}
+  function opt(v){return v>0.5?m(v):'\u2013'}
+  return X.o.map(function(o,j){
+    var start=o.inv0*Math.pow(1+ret/100,Math.min(hor*12,X.n)/12);
+    return '<div class="head"><div class="tag">'+sw(OPTS[j].c)+names[j]+'</div>'+
+      '<div class="k">Monthly payment</div><div class="big">'+m(tot[j])+'</div>'+
+      line('Down payment',m(o.down))+
+      line('Rate buy-down',opt(o.cost))+
+      line('Invested at start',opt(o.inv0))+
+      line('Mortgage rate',o.rate.toFixed(2)+'%')+
+      '<h4>Each month</h4>'+
+      line('Rate savings',opt(j===2?X.save:0))+
+      line('Invested',opt(gap[j]))+
+      '<h4>After '+hor+' years</h4>'+
+      line('Home value',m(last.val))+
+      line('Loan owed','\u2212'+m(last.bal[j]))+
+      line('Owned in house',m(last.val-last.bal[j]),' sum')+
+      line('From start cash',opt(start))+
+      line('From reinvested savings',opt(last.inv[j]-start))+
+      line('Owned in stocks',m(last.inv[j]),' sum')+
+      line('Total you own',m(last.nw[j]),' total')+
+      '</div>';
+  }).join('');
 }
 // Simple mode: the three choices in plain words.
-function simple(P,X,hor,tot,last,buy){
-  var names=['Put it all down','Put less down, invest','Put less down, lower your rate'];
+function simple(P,X,hor,last,cards){
   var says=['Putting all your cash down','Putting less down and investing the rest','Putting less down and buying a lower rate'];
   var order=(X.o[2].cost>0?[0,1,2]:[0,1]).sort(function(a,b){return last.nw[b]-last.nw[a]});
   var win=order[0], lead=last.nw[win]-last.nw[order[1]];
   var head=lead<1?'These choices end up about the same':says[win]+' leaves you the most: '+m(lead)+' more than the next best after '+hor+' years';
-  var cards=[0,1,2].map(function(j){
-    var o=X.o[j];
-    var sub=m(o.down)+' down';
-    if(j===1)sub+=', '+m(o.inv0)+' invested';
-    if(j===2)sub+='. '+buy+(o.inv0>0.5?'. '+m(o.inv0)+' left over is invested':'');
-    if(o.pmi>0)sub+='. Includes mortgage insurance (under 20% down)';
-    return '<div class="panel"><div class="tag">'+sw(OPTS[j].c)+names[j]+'</div>'+
-      '<div class="k">Monthly payment</div><div class="big">'+m(tot[j])+'</div>'+
-      '<div class="sub">'+sub+'</div>'+
-      '<div class="k">What you own after '+hor+' years</div><div class="v">'+m(last.nw[j])+'</div></div>';
-  }).join('');
   $('simple').innerHTML='<div class="panel verdict" style="border-left-color:var('+OPTS[win].c+')"><h2>'+head+'</h2></div>'+
     '<div class="heads">'+cards+'</div>'+
-    '<p class="note">Monthly payment covers the loan, property tax, home insurance and upkeep. "What you own" is your share of the home plus your investments. '+
+    '<p class="note">Monthly payment covers the loan, property tax, home insurance, upkeep and, under 20% down, mortgage insurance. '+(P.fair?'Whoever pays less each month invests the difference. ':'Monthly savings are not reinvested here. ')+
     'This assumes a '+P.term+'-year loan, investments growing '+P.ret+'% a year, the home '+P.appr+'% a year, and each point (1% of the loan) lowering the rate '+P.drop+'%. Ask your lender for real point pricing. An estimate, not financial advice.</p>';
 }
 function stat(k,v,n){return '<div class="stat"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="n">'+n+'</div></div>'}
