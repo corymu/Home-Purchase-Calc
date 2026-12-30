@@ -8,7 +8,8 @@ Single-file calculator comparing three ways to use cash on a home purchase.
 
 ## Built
 
-- **Three options:** all cash down, smaller down payment with the rest invested, points to buy down the rate
+- **Three options:** all cash down, smaller down payment with the rest invested, same smaller down with the rest buying points
+- **Smaller down payment** as % or $
 - **Monthly cost table:** principal and interest, tax, insurance, HOA, maintenance, PMI
 - **Net worth chart** by year, with hover details
 - **Verdict:** winner at your time frame, B break-even return, C points payback

@@ -3,8 +3,8 @@
 A single-page calculator that compares three ways to use a pile of cash when buying a home:
 
 - **A:** put all of it down.
-- **B:** put down a set dollar amount and invest the difference.
-- **C:** spend part of it on mortgage points to lower the rate, and put the rest down.
+- **B:** put down a smaller amount (percent or dollars, 20% by default) and invest the difference.
+- **C:** put down the same smaller amount and spend the difference on mortgage points, up to a lender limit (4 by default). Anything left is invested.
 
 It shows the monthly payment for each option (principal and interest, property tax, insurance, HOA, maintenance, PMI) and charts net worth over time. Optionally, any option with a lower payment invests the gap to the highest payment, so all three spend the same cash each month.
 

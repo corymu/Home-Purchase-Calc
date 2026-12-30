@@ -95,6 +95,9 @@ svg .val{fill:var(--fg);font-weight:500}
 .stat .n{color:var(--faint);font-size:.8rem}
 .note{color:var(--faint);font-size:.78rem;max-width:78ch}
 .warn{color:var(--b2);font-size:.85rem;margin:0}
+.unit{display:inline-flex;gap:2px;margin-top:4px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px}
+.unit button{background:transparent;border:0;color:var(--muted);font:500 .8rem var(--mono);padding:2px 10px;border-radius:6px;cursor:pointer}
+.unit button[aria-pressed=true]{background:var(--raise);color:var(--fg)}
 .reset{font:500 .8rem var(--sans);color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
 .reset:hover{color:var(--fg)}
 </style>
@@ -122,10 +125,10 @@ svg .val{fill:var(--fg);font-weight:500}
 })();
 </script>
   <header>
-    <h1 class="simp">Put it all down, or invest some?</h1>
-    <p class="simp">Enter four numbers to see whether a bigger or smaller down payment leaves you with more.</p>
+    <h1 class="simp">Put it all down, or keep some back?</h1>
+    <p class="simp">See whether to put all your cash down, put less down and invest, or put less down and use the rest to lower your rate.</p>
     <h1 class="adv">Down payment vs. invest vs. buy down the rate</h1>
-    <p class="adv">You have a pile of cash. Option A puts all of it down. Option B puts down a set dollar amount and invests the difference. Option C spends part of it on points to lower the mortgage rate and puts the rest down. This compares the monthly bill and where your net worth lands over time. Values shown are example numbers; change them to match your deal.</p>
+    <p class="adv">You have a pile of cash. Option A puts all of it down. Option B puts down a smaller amount and invests the difference. Option C puts down that same smaller amount and spends the difference on points to lower the mortgage rate. This compares the monthly bill and where your net worth lands over time. Values shown are example numbers; change them to match your deal.</p>
   </header>
 
   <div class="grid">
@@ -141,7 +144,7 @@ svg .val{fill:var(--fg);font-weight:500}
         <summary>Cash</summary>
         <div class="body">
         <div class="row"><label for="cash">Cash available<small>what you could put down</small></label><div class="in"><span class="p">$</span><input id="cash" type="number" step="1000" min="0" inputmode="decimal"></div></div>
-        <div class="row"><label for="downb"><span class="adv">B: down payment</span><span class="simp">Smaller down payment</span><small>the rest gets invested</small></label><div class="in"><span class="p">$</span><input id="downb" type="number" step="1000" min="0" inputmode="decimal"></div></div>
+        <div class="row"><div><label for="downb"><span class="adv">B and C: down payment</span><span class="simp">Smaller down payment</span><small id="downbNote"></small></label><span class="unit" role="group" aria-label="Enter down payment as"><button type="button" data-u="pct">%</button><button type="button" data-u="amt">$</button></span></div><div class="in"><span class="p" id="downbPre">$</span><input id="downb" type="number" step="any" min="0" inputmode="decimal"><span class="s" id="downbSuf">%</span><input id="downbMode" type="hidden"></div></div>
         <div class="row adv"><label for="ret">Investment return<small>per year, after tax</small></label><div class="in"><input id="ret" type="number" step="0.1" inputmode="decimal"><span class="s">%</span></div></div>
         <label class="check adv"><input id="fair" type="checkbox"><span>Invest the monthly difference. Each option with a lower payment invests the gap to the highest payment, so all three spend the same cash each month</span></label>
         </div>
@@ -151,7 +154,7 @@ svg .val{fill:var(--fg);font-weight:500}
         <div class="body">
         <div class="row"><label for="rate">Mortgage rate<small>per year<span class="adv">, before points</span></small></label><div class="in"><input id="rate" type="number" step="0.05" inputmode="decimal"><span class="s">%</span></div></div>
         <div class="row adv"><label for="prem">B: extra rate<small>added for the smaller down payment</small></label><div class="in"><input id="prem" type="number" step="0.05" inputmode="decimal"><span class="s">%</span></div></div>
-        <div class="row adv"><label for="pts">C: points<small>1 point costs 1% of the loan</small></label><div class="in"><input id="pts" class="plain" type="number" step="0.25" min="0" inputmode="decimal"><span class="s">pts</span></div></div>
+        <div class="row adv"><label for="maxpts">C: most points<small>lender limit; leftover cash is invested</small></label><div class="in"><input id="maxpts" class="plain" type="number" step="0.25" min="0" inputmode="decimal"><span class="s">pts</span></div></div>
         <div class="row adv"><label for="drop">C: rate cut per point<small>how much each point lowers the rate</small></label><div class="in"><input id="drop" type="number" step="0.05" min="0" inputmode="decimal"><span class="s">%</span></div></div>
         <div class="row adv"><label for="term">Loan term<small>years to pay off</small></label><div class="in"><input id="term" class="plain" type="number" step="5" min="5" max="40" inputmode="numeric"><span class="s">yr</span></div></div>
         <div class="row adv"><label for="pmi">PMI rate<small>of loan per year, if down is under 20%</small></label><div class="in"><input id="pmi" type="number" step="0.05" inputmode="decimal"><span class="s">%</span></div></div>
@@ -204,7 +207,7 @@ svg .val{fill:var(--fg);font-weight:500}
 </div>
 
 <script>
-var DEF={price:400000,appr:3,cash:120000,downb:40000,ret:5,fair:true,rate:6.5,prem:0,pts:2,drop:0.25,term:30,pmi:0.6,tax:1.1,ins:1800,hoa:0,maint:1,hor:15};
+var DEF={price:400000,appr:3,cash:120000,downb:20,downbMode:'pct',ret:5,fair:true,rate:6.5,prem:0,maxpts:4,drop:0.25,term:30,pmi:0.6,tax:1.1,ins:1800,hoa:0,maint:1,hor:15};
 var IDS=Object.keys(DEF);
 var OPTS=[{n:'A',t:'All cash down',c:'--a'},{n:'B',t:'Invest the rest',c:'--b'},{n:'C',t:'Buy down the rate',c:'--c'}];
 var S={};
@@ -217,11 +220,13 @@ function sw(c){return '<i class="sw" style="background:var('+c+')"></i>'}
 
 function load(){
   var saved={};try{saved=JSON.parse(localStorage.getItem('dpvi2')||'{}')}catch(e){}
+  // Inputs saved before the %/$ toggle were dollars. Keep a custom one; the old example (40000) takes the new default.
+  if(saved.downb!==undefined&&saved.downbMode===undefined){if(saved.downb===40000)delete saved.downb;else saved.downbMode='amt'}
   IDS.forEach(function(k){S[k]=(saved[k]!==undefined)?saved[k]:DEF[k]});
 }
 function save(){try{localStorage.setItem('dpvi2',JSON.stringify(S))}catch(e){}}
 function toInputs(){IDS.forEach(function(k){var el=$(k);if(el.type==='checkbox')el.checked=!!S[k];else el.value=S[k]})}
-function fromInputs(){IDS.forEach(function(k){var el=$(k);if(el.type==='checkbox')S[k]=el.checked;else{var v=parseFloat(el.value);S[k]=isNaN(v)?0:v}})}
+function fromInputs(){IDS.forEach(function(k){var el=$(k);if(el.type==='checkbox')S[k]=el.checked;else if(el.type==='hidden')S[k]=el.value;else{var v=parseFloat(el.value);S[k]=isNaN(v)?0:v}})}
 
 function pmt(L,ratePct,n){var r=ratePct/1200;if(L<=0)return 0;if(r===0)return L/n;return L*r/(1-Math.pow(1+r,-n))}
 
@@ -231,18 +236,18 @@ function setup(P){
     var loan=Math.max(0,price-down);
     return {down:down,loan:loan,rate:rate,pi:pmt(loan,rate,n),pmi:loan>0.8*price?loan*P.pmi/1200:0,inv0:inv0,cost:cost||0};
   }
-  var dA=Math.min(cash,price), dB=Math.min(Math.max(P.downb,0),cash,price);
-  // C: points cost f*loan and come out of cash, so loan=(price-cash)/(1-f)
-  var f=Math.min(Math.max(P.pts,0)/100,0.5);
-  var loanC=(price-dA)/(1-f), costC=f*loanC, dC=price-loanC;
-  var rateC=Math.max(0,P.rate-Math.max(P.pts,0)*P.drop);
-  var c=opt(dC,rateC,0,costC);
-  var piBaseC=pmt(loanC,P.rate,n);
+  var want=Math.max(P.downbMode==='pct'?price*P.downb/100:P.downb,0);
+  var dA=Math.min(cash,price), dB=Math.min(want,dA), left=cash-dB;
+  // C: same down payment as B; the leftover cash buys points (1 point = 1% of loan), up to the lender limit.
+  var loanB=price-dB, rateB=P.rate+P.prem, drop=Math.max(P.drop,0), bought=0;
+  if(loanB>0&&drop>0)bought=Math.max(0,Math.min(P.maxpts,left/loanB*100,rateB/drop));
+  var costC=loanB*bought/100;
+  var b=opt(dB,rateB,left,0), c=opt(dB,rateB-bought*drop,left-costC,costC);
   return {price:price,cash:cash,n:n,
-    o:[opt(dA,P.rate,0,0),opt(dB,P.rate+P.prem,cash-dB,0),c],
-    save:piBaseC-c.pi,
+    o:[opt(dA,P.rate,0,0),b,c],
+    points:bought,rateFrom:rateB,save:b.pi-c.pi,
     other:{tax:price*P.tax/1200,ins:P.ins/12,hoa:P.hoa,maint:price*P.maint/1200},
-    clamped:P.downb>cash};
+    clamped:want>cash};
 }
 
 function simulate(P,X,ret,years){
@@ -292,6 +297,11 @@ function render(){
   var pts=simulate(P,X,P.ret,hor), last=pts[pts.length-1];
 
   var o=X.o, oth=X.other;
+  var pct=P.downbMode==='pct';
+  $('downbPre').hidden=pct;$('downbSuf').hidden=!pct;
+  $('downbNote').textContent=(pct?m(o[1].down):(o[1].down/X.price*100).toFixed(1)+'% of the price')+' down';
+  document.querySelectorAll('.unit button').forEach(function(u){u.setAttribute('aria-pressed',u.dataset.u===P.downbMode)});
+  var buy=o[2].cost>0?m(o[2].cost)+' buys '+X.points.toFixed(2)+' points, taking the rate from about '+X.rateFrom.toFixed(2)+'% to '+o[2].rate.toFixed(2)+'%':'No cash left to buy points';
   var rows=[
     ['Principal & interest',o.map(function(x){return x.pi})],
     ['Property tax',[oth.tax,oth.tax,oth.tax]],
@@ -314,7 +324,7 @@ function render(){
   var subs=[
     m(o[0].down)+' down ('+(o[0].down/X.price*100).toFixed(1)+'%), loan '+m(o[0].loan)+' at '+o[0].rate.toFixed(2)+'%',
     m(o[1].down)+' down ('+(o[1].down/X.price*100).toFixed(1)+'%), loan '+m(o[1].loan)+' at '+o[1].rate.toFixed(2)+'%, '+m(o[1].inv0)+' invested',
-    m(o[2].down)+' down ('+(o[2].down/X.price*100).toFixed(1)+'%) plus '+m(o[2].cost)+' in points, loan '+m(o[2].loan)+' at '+o[2].rate.toFixed(2)+'%'
+    m(o[2].down)+' down ('+(o[2].down/X.price*100).toFixed(1)+'%), loan '+m(o[2].loan)+'. '+buy+(o[2].inv0>0.5?', '+m(o[2].inv0)+' invested':'')
   ];
   $('heads').innerHTML=OPTS.map(function(q,j){
     return '<div class="head"><div class="tag">'+sw(q.c)+q.n+': '+q.t+'</div><div class="big">'+m(tot[j])+'</div><div class="sub">'+subs[j]+(gap[j]>0.5?'. Invests the '+m(gap[j])+' monthly difference':'')+'</div></div>';
@@ -328,7 +338,7 @@ function render(){
   $('pminote').textContent=notes.join(' ')||'Monthly figures are for month 1.';
 
   // verdict
-  var order=[0,1,2].sort(function(a,b){return last.nw[b]-last.nw[a]});
+  var order=(o[2].cost>0?[0,1,2]:[0,1]).sort(function(a,b){return last.nw[b]-last.nw[a]});
   var w=order[0], gap=last.nw[w]-last.nw[order[1]];
   var v=$('verdict'), head, subl=[];
   if(gap<1){head='All options finish level after '+hor+' years'}
@@ -349,23 +359,30 @@ function render(){
     OPTS.map(function(q,j){return stat('Option '+q.n+' net worth',m(last.nw[j]),'equity '+m(last.val-last.bal[j])+(last.inv[j]>1?' + investments '+m(last.inv[j]):''))}).join('');
 
   drawChart(pts);
-  simple(P,X,hor,tot,last);
+  simple(P,X,hor,tot,last,buy);
 }
-// Simple mode: all cash down (A) against the smaller down payment (B), in plain words.
-function simple(P,X,hor,tot,last){
-  var diff=last.nw[1]-last.nw[0], win=diff>0?1:0;
-  var head=Math.abs(diff)<1?'Both choices end up about the same':(win?'Putting less down and investing the rest':'Putting all your cash down')+' leaves you '+m(Math.abs(diff))+' richer after '+hor+' years';
-  var cards=[0,1].map(function(j){
+// Simple mode: the three choices in plain words.
+function simple(P,X,hor,tot,last,buy){
+  var names=['Put it all down','Put less down, invest','Put less down, lower your rate'];
+  var says=['Putting all your cash down','Putting less down and investing the rest','Putting less down and buying a lower rate'];
+  var order=(X.o[2].cost>0?[0,1,2]:[0,1]).sort(function(a,b){return last.nw[b]-last.nw[a]});
+  var win=order[0], lead=last.nw[win]-last.nw[order[1]];
+  var head=lead<1?'These choices end up about the same':says[win]+' leaves you the most: '+m(lead)+' more than the next best after '+hor+' years';
+  var cards=[0,1,2].map(function(j){
     var o=X.o[j];
-    return '<div class="panel"><div class="tag">'+sw(OPTS[j].c)+(j?'Put less down':'Put it all down')+'</div>'+
+    var sub=m(o.down)+' down';
+    if(j===1)sub+=', '+m(o.inv0)+' invested';
+    if(j===2)sub+='. '+buy+(o.inv0>0.5?'. '+m(o.inv0)+' left over is invested':'');
+    if(o.pmi>0)sub+='. Includes mortgage insurance (under 20% down)';
+    return '<div class="panel"><div class="tag">'+sw(OPTS[j].c)+names[j]+'</div>'+
       '<div class="k">Monthly payment</div><div class="big">'+m(tot[j])+'</div>'+
-      '<div class="sub">'+m(o.down)+' down'+(j?', '+m(o.inv0)+' invested':'')+(o.pmi>0?'. Includes mortgage insurance, charged when you put less than 20% down':'')+'</div>'+
+      '<div class="sub">'+sub+'</div>'+
       '<div class="k">What you own after '+hor+' years</div><div class="v">'+m(last.nw[j])+'</div></div>';
   }).join('');
   $('simple').innerHTML='<div class="panel verdict" style="border-left-color:var('+OPTS[win].c+')"><h2>'+head+'</h2></div>'+
     '<div class="heads">'+cards+'</div>'+
     '<p class="note">Monthly payment covers the loan, property tax, home insurance and upkeep. "What you own" is your share of the home plus your investments. '+
-    'This assumes a '+P.term+'-year loan, investments growing '+P.ret+'% a year and the home '+P.appr+'% a year. An estimate, not financial advice. Switch to Advanced to change these.</p>';
+    'This assumes a '+P.term+'-year loan, investments growing '+P.ret+'% a year, the home '+P.appr+'% a year, and each point (1% of the loan) lowering the rate '+P.drop+'%. Ask your lender for real point pricing. An estimate, not financial advice.</p>';
 }
 function stat(k,v,n){return '<div class="stat"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="n">'+n+'</div></div>'}
 
@@ -438,6 +455,12 @@ if(window.claude&&window.claude.use)window.claude.use('db').then(function(db){
 }).catch(function(){});
 $('f').addEventListener('input',function(){render();queueSave()});
 $('reset').addEventListener('click',function(){S=JSON.parse(JSON.stringify(DEF));toInputs();render();queueSave()});
+document.querySelector('.unit').addEventListener('click',function(e){
+  var u=e.target.dataset.u;if(!u||u===S.downbMode)return;
+  var price=Math.max(S.price,1);
+  $('downb').value=u==='pct'?Math.round(S.downb/price*1000)/10:Math.round(price*S.downb/100);
+  $('downbMode').value=u;render();queueSave();
+});
 $('chartbox').addEventListener('pointermove',hover);
 $('chartbox').addEventListener('pointerleave',leave);
 </script>
