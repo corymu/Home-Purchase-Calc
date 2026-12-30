@@ -73,6 +73,8 @@ h3{font-size:1.05rem;font-weight:600;margin:0 0 12px}
 .line.sum span{font-weight:600;color:var(--fg)}
 .line.total{border-bottom:0;font-size:.85rem}
 .line.total span{font-weight:700;color:var(--fg)}
+#simple .line{font-size:.88rem}
+#simple .own{font:600 1.3rem var(--mono);margin-top:2px}
 .sw{width:8px;height:8px;border-radius:2px;display:inline-block;flex:none}
 .head .big{font-size:2rem;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1;margin:8px 0 4px}
 .head .sub{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
@@ -338,10 +340,10 @@ function render(){
 
   // verdict
   var order=(o[2].cost>0?[0,1,2]:[0,1]).sort(function(a,b){return last.nw[b]-last.nw[a]});
-  var w=order[0], gap=last.nw[w]-last.nw[order[1]];
+  var w=order[0], margin=last.nw[w]-last.nw[order[1]];
   var v=$('verdict'), head, subl=[];
-  if(gap<1){head='All options finish level after '+hor+' years'}
-  else head='Option '+OPTS[w].n+' finishes '+m(gap)+' ahead of Option '+OPTS[order[1]].n+' after '+hor+' years';
+  if(margin<1){head='All options finish level after '+hor+' years'}
+  else head='Option '+OPTS[w].n+' finishes '+m(margin)+' ahead of Option '+OPTS[order[1]].n+' after '+hor+' years';
   v.style.borderLeftColor='var('+OPTS[w].c+')';
   var be=breakEven(P,X,hor);
   if(be.kind==='rate')subl.push('B beats A only if your investments earn more than about '+be.r.toFixed(1)+'% a year after tax. You assumed '+P.ret+'%.');
@@ -358,10 +360,10 @@ function render(){
     OPTS.map(function(q,j){return stat('Option '+q.n+' net worth',m(last.nw[j]),'equity '+m(last.val-last.bal[j])+(last.inv[j]>1?' + investments '+m(last.inv[j]):''))}).join('');
 
   drawChart(pts);
-  simple(P,X,hor,last,cards);
+  simple(P,X,hor,last,cardsHtml(X,hor,tot,gap,last,P.ret,true));
 }
 // One card per option, same lines in the same order, so the three compare across.
-function cardsHtml(X,hor,tot,gap,last,ret){
+function cardsHtml(X,hor,tot,gap,last,ret,compact){
   var names=['All cash down','Invest the rest','Lower the rate'];
   function line(k,v,cls){return '<div class="line'+(cls||'')+'"><span>'+k+'</span><span>'+v+'</span></div>'}
   function opt(v){return v>0.5?m(v):'\u2013'}
@@ -369,6 +371,12 @@ function cardsHtml(X,hor,tot,gap,last,ret){
     var start=o.inv0*Math.pow(1+ret/100,Math.min(hor*12,X.n)/12);
     return '<div class="head"><div class="tag">'+sw(OPTS[j].c)+names[j]+'</div>'+
       '<div class="k">Monthly payment</div><div class="big">'+m(tot[j])+'</div>'+
+      (compact?
+        line('Down payment',m(o.down))+
+        line('Invested',[o.inv0>0.5?m(o.inv0):'',gap[j]>0.5?m(gap[j])+'/mo':''].filter(Boolean).join(' + ')||'\u2013')+
+        line(o.cost>0.5?'Rate, costs '+m(o.cost):'Rate',o.rate.toFixed(2)+'%')+
+        '<div class="k">You own after '+hor+' years</div><div class="own">'+m(last.nw[j])+'</div></div>'
+      :
       line('Down payment',m(o.down))+
       line('Rate buy-down',opt(o.cost))+
       line('Invested at start',opt(o.inv0))+
@@ -384,7 +392,7 @@ function cardsHtml(X,hor,tot,gap,last,ret){
       line('From reinvested savings',opt(last.inv[j]-start))+
       line('Owned in stocks',m(last.inv[j]),' sum')+
       line('Total you own',m(last.nw[j]),' total')+
-      '</div>';
+      '</div>');
   }).join('');
 }
 // Simple mode: the three choices in plain words.
@@ -395,8 +403,7 @@ function simple(P,X,hor,last,cards){
   var head=lead<1?'These choices end up about the same':says[win]+' leaves you the most: '+m(lead)+' more than the next best after '+hor+' years';
   $('simple').innerHTML='<div class="panel verdict" style="border-left-color:var('+OPTS[win].c+')"><h2>'+head+'</h2></div>'+
     '<div class="heads">'+cards+'</div>'+
-    '<p class="note">Monthly payment covers the loan, property tax, home insurance, upkeep and, under 20% down, mortgage insurance. '+(P.fair?'Whoever pays less each month invests the difference. ':'Monthly savings are not reinvested here. ')+
-    'This assumes a '+P.term+'-year loan, investments growing '+P.ret+'% a year, the home '+P.appr+'% a year, and each point (1% of the loan) lowering the rate '+P.drop+'%. Ask your lender for real point pricing. An estimate, not financial advice.</p>';
+    '<p class="note">Estimate only, not financial advice. Assumes a '+P.term+'-year loan, '+P.ret+'% investment growth and '+P.appr+'% home growth a year. Switch to Advanced for the full breakdown.</p>';
 }
 function stat(k,v,n){return '<div class="stat"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="n">'+n+'</div></div>'}
 
