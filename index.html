@@ -53,10 +53,14 @@ input[type=checkbox]{accent-color:var(--b1)}
 input:focus-visible,button:focus-visible{outline:2px solid var(--faint);outline-offset:1px}
 .check{display:flex;gap:9px;align-items:flex-start;font-size:.8rem;color:var(--muted)}
 .check input{margin-top:3px}
+.slide{display:block;color:var(--muted);font-size:.8rem}
+.slide b{color:var(--fg);font-family:var(--mono)}
+.slide small{display:block;color:var(--faint);font-size:.72rem}
+.slide input{width:100%;accent-color:var(--fg);margin:8px 0 0}
 .check .hint{display:block;color:var(--faint);font-size:.72rem}
 .results{display:grid;gap:14px;min-width:0}
 #simple .heads{margin:0}
-#simple .head{background:var(--surface);border:1px solid var(--line)}
+#simple .head,#simple .more{background:var(--surface);border:1px solid var(--line)}
 .verdict{border-left:4px solid var(--b2)}
 .verdict h2{font-size:1.25rem;font-weight:600;margin:0 0 4px;line-height:1.25;text-wrap:balance}
 .verdict p{margin:0;color:var(--muted)}
@@ -67,14 +71,18 @@ h3{font-size:1.05rem;font-weight:600;margin:0 0 12px}
 .head{background:var(--raise);padding:12px;border-radius:12px;min-width:0}
 .head .tag{display:flex;align-items:center;gap:8px;font-size:.75rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
 .head .k{font-size:.8rem;color:var(--muted);margin-top:12px}
-.head h4{margin:14px 0 2px;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);font-weight:600}
 .line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:.78rem;color:var(--muted)}
 .line span:last-child{font-family:var(--mono);color:var(--fg);margin-left:auto}
 .line.sum span{font-weight:600;color:var(--fg)}
 .line.total{border-bottom:0;font-size:.85rem}
 .line.total span{font-weight:700;color:var(--fg)}
-#simple .line{font-size:.88rem}
-#simple .own{font:600 1.3rem var(--mono);margin-top:2px}
+.col{display:flex;flex-direction:column;gap:8px;min-width:0}
+.col .line{font-size:.88rem}
+.own{font:600 1.3rem var(--mono);margin-top:2px}
+.more{background:var(--raise);padding:10px 12px;border-radius:12px}
+.more summary{cursor:pointer;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.more[open] summary{margin-bottom:6px}
+.more .line:last-child{border-bottom:0}
 .sw{width:8px;height:8px;border-radius:2px;display:inline-block;flex:none}
 .head .big{font-size:2rem;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1;margin:8px 0 4px}
 .head .sub{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
@@ -177,10 +185,10 @@ svg .val{fill:var(--fg);font-weight:500}
         <div class="row"><label for="maint">Maintenance<small>of home price per year</small></label><div class="in"><input id="maint" type="number" step="0.1" inputmode="decimal"><span class="s">%</span></div></div>
         </div>
       </details>
-      <details class="group adv" open>
+      <details class="group" open>
         <summary>Time frame</summary>
         <div class="body">
-        <div class="row"><label for="hor">Years to compare<small>how long you expect to stay</small></label><div class="in"><input id="hor" class="plain" type="number" step="1" min="1" max="40" inputmode="numeric"><span class="s">yr</span></div></div>
+        <label class="slide" for="hor">Years to compare: <b id="horVal"></b><small>how long you expect to stay</small><input id="hor" type="range" min="1" max="40" step="1"></label>
         </div>
       </details>
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="reset" id="reset" type="button">Reset to example numbers</button><span class="note" id="saved" aria-live="polite"></span></div>
@@ -260,9 +268,9 @@ function setup(P){
 
 function simulate(P,X,ret,years){
   var N=Math.min(years*12,X.n), i=Math.pow(1+ret/100,1/12)-1, g=Math.pow(1+P.appr/100,1/12);
-  var st=X.o.map(function(o){return {bal:o.loan,inv:o.inv0,r:o.rate/1200,on:o.pmi>0}});
+  var st=X.o.map(function(o){return {bal:o.loan,inv:o.inv0,r:o.rate/1200,on:o.pmi>0,intr:0}});
   var val=X.price, pts=[];
-  function snap(y){pts.push({y:y,val:val,nw:st.map(function(s){return val-s.bal+s.inv}),bal:st.map(function(s){return s.bal}),inv:st.map(function(s){return s.inv})})}
+  function snap(y){pts.push({y:y,val:val,nw:st.map(function(s){return val-s.bal+s.inv}),bal:st.map(function(s){return s.bal}),inv:st.map(function(s){return s.inv}),intr:st.map(function(s){return s.intr})})}
   snap(0);
   for(var t=1;t<=N;t++){
     var out=[];
@@ -270,6 +278,7 @@ function simulate(P,X,ret,years){
       var o=X.o[j];
       if(s.on&&s.bal<=0.8*X.price)s.on=false;
       out[j]=o.pi+(s.on?o.pmi:0);
+      s.intr+=s.bal*s.r;
       s.bal=Math.max(0,s.bal-(o.pi-s.bal*s.r));
       s.inv*=(1+i);
     });
@@ -301,7 +310,8 @@ function niceTicks(max){
 function render(){
   fromInputs();
   var P=S, X=setup(P);
-  var hor=Math.max(1,Math.min(40,Math.round(P.hor||1)));
+  var hor=Math.max(1,Math.min(40,X.n/12,Math.round(P.hor||1)));
+  $('horVal').textContent=hor;
   var pts=simulate(P,X,P.ret,hor), last=pts[pts.length-1];
 
   var o=X.o, oth=X.other;
@@ -362,6 +372,12 @@ function render(){
   drawChart(pts);
   simple(P,X,hor,last,cardsHtml(X,hor,tot,gap,last,P.ret,true));
 }
+var moreOpen=false;
+document.addEventListener('click',function(e){
+  if(!e.target.closest('.more summary'))return;
+  e.preventDefault();moreOpen=!moreOpen;
+  document.querySelectorAll('.more').forEach(function(d){d.open=moreOpen});
+});
 // One card per option, same lines in the same order, so the three compare across.
 function cardsHtml(X,hor,tot,gap,last,ret,compact){
   var names=['All cash down','Invest the rest','Lower the rate'];
@@ -369,30 +385,29 @@ function cardsHtml(X,hor,tot,gap,last,ret,compact){
   function opt(v){return v>0.5?m(v):'\u2013'}
   return X.o.map(function(o,j){
     var start=o.inv0*Math.pow(1+ret/100,Math.min(hor*12,X.n)/12);
-    return '<div class="head"><div class="tag">'+sw(OPTS[j].c)+names[j]+'</div>'+
-      '<div class="k">Monthly payment</div><div class="big">'+m(tot[j])+'</div>'+
-      (compact?
-        line('Down payment',m(o.down))+
-        line('Invested',[o.inv0>0.5?m(o.inv0):'',gap[j]>0.5?m(gap[j])+'/mo':''].filter(Boolean).join(' + ')||'\u2013')+
-        line(o.cost>0.5?'Rate, costs '+m(o.cost):'Rate',o.rate.toFixed(2)+'%')+
-        '<div class="k">You own after '+hor+' years</div><div class="own">'+m(last.nw[j])+'</div></div>'
-      :
-      line('Down payment',m(o.down))+
-      line('Rate buy-down',opt(o.cost))+
-      line('Invested at start',opt(o.inv0))+
-      line('Mortgage rate',o.rate.toFixed(2)+'%')+
-      '<h4>Each month</h4>'+
-      line('Rate savings',opt(j===2?X.save:0))+
-      line('Invested',opt(gap[j]))+
-      '<h4>After '+hor+' years</h4>'+
+    var house=last.val-last.bal[j];
+    var more=compact?
+      line('Owned in house',m(house))+
+      line('Owned in stocks',m(last.inv[j]))+
+      line('Still owed on loan',m(last.bal[j]))+
+      line('Interest paid, '+hor+' yr',m(last.intr[j]))
+    :
+      line('Rate savings, monthly',opt(j===2?X.save:0))+
       line('Home value',m(last.val))+
-      line('Loan owed','\u2212'+m(last.bal[j]))+
-      line('Owned in house',m(last.val-last.bal[j]),' sum')+
+      line('Still owed on loan','\u2212'+m(last.bal[j]))+
+      line('Owned in house',m(house),' sum')+
       line('From start cash',opt(start))+
       line('From reinvested savings',opt(last.inv[j]-start))+
       line('Owned in stocks',m(last.inv[j]),' sum')+
       line('Total you own',m(last.nw[j]),' total')+
-      '</div>');
+      line('Interest paid, '+hor+' yr',m(last.intr[j]));
+    return '<div class="col"><div class="head"><div class="tag">'+sw(OPTS[j].c)+names[j]+'</div>'+
+      '<div class="k">Monthly payment</div><div class="big">'+m(tot[j])+'</div>'+
+      line('Down payment',m(o.down))+
+      line('Invested',[o.inv0>0.5?m(o.inv0):'',gap[j]>0.5?m(gap[j])+'/mo':''].filter(Boolean).join(' + ')||'\u2013')+
+      line(o.cost>0.5?'Rate, costs '+m(o.cost):'Rate',o.rate.toFixed(2)+'%')+
+      '<div class="k">You own after '+hor+' years</div><div class="own">'+m(last.nw[j])+'</div></div>'+
+      '<details class="more"'+(moreOpen?' open':'')+'><summary>More detail</summary>'+more+'</details></div>';
   }).join('');
 }
 // Simple mode: the three choices in plain words.
@@ -403,7 +418,7 @@ function simple(P,X,hor,last,cards){
   var head=lead<1?'These choices end up about the same':says[win]+' leaves you the most: '+m(lead)+' more than the next best after '+hor+' years';
   $('simple').innerHTML='<div class="panel verdict" style="border-left-color:var('+OPTS[win].c+')"><h2>'+head+'</h2></div>'+
     '<div class="heads">'+cards+'</div>'+
-    '<p class="note">Estimate only, not financial advice. Assumes a '+P.term+'-year loan, '+P.ret+'% investment growth and '+P.appr+'% home growth a year. Switch to Advanced for the full breakdown.</p>';
+    '<p class="note">Estimate only, not financial advice. Assumes a '+P.term+'-year loan, '+P.ret+'% investment growth and '+P.appr+'% home growth a year. Switch to Advanced for more.</p>';
 }
 function stat(k,v,n){return '<div class="stat"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="n">'+n+'</div></div>'}
 
